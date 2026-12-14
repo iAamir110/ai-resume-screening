@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In – ResumeAI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css" />
+  <style>
+    :root {
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: #090d16;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .auth-wrapper {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      background: 
+        radial-gradient(ellipse 65% 50% at 50% 10%, rgba(99, 102, 241, 0.18), transparent 70%),
+        radial-gradient(ellipse 40% 40% at 85% 85%, rgba(139, 92, 246, 0.1), transparent 70%),
+        radial-gradient(ellipse 40% 40% at 15% 80%, rgba(59, 130, 246, 0.08), transparent 70%),
+        #090d16;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(19, 27, 46, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 32px 28px;
+      box-shadow: 
+        0 24px 48px -12px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      position: relative;
+      z-index: 1;
+      animation: cardAppear 0.3s ease-out forwards;
+    }
+
+    @keyframes cardAppear {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .brand-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .brand-logo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      border-radius: 9999px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .brand-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .auth-tabs {
+      display: flex;
+      background: rgba(12, 18, 32, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 20px;
+      gap: 4px;
+    }
+
+    .auth-tab-btn {
+      flex: 1;
+      padding: 8px 0;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #94a3b8;
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .auth-tab-btn.active {
+      background: #6366f1;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    }
+
+    .status-alert {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+    }
+
+    .alert-error-box {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .alert-success-box {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.80rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 12px;
+      color: #64748b;
+      font-size: 0.95rem;
+      pointer-events: none;
+    }
+
+    .text-input {
+      width: 100%;
+      background: rgba(12, 18, 32, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      color: #f8fafc;
+      padding: 10px 14px 10px 38px;
+      font-family: var(--font-sans);
+      font-size: 0.90rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .text-input.has-toggle {
+      padding-right: 42px;
+    }
+
+    .password-toggle-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s, transform 0.15s;
+      z-index: 2;
+    }
+
+    .password-toggle-btn:hover {
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .password-toggle-btn:active {
+      transform: translateY(-50%) scale(0.92);
+    }
+
+    .password-toggle-btn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+      pointer-events: none;
+    }
+
+    .text-input:focus {
+      background: rgba(15, 23, 42, 0.95);
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    }
+
+    .submit-button {
+      width: 100%;
+      padding: 11px;
+      margin-top: 6px;
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .submit-button:hover {
+      opacity: 0.95;
+      transform: translateY(-1px);
+    }
+
+    .forgot-link {
+      font-size: 0.8rem;
+      color: #818cf8;
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+
+    .forgot-link:hover {
+      color: #a5b4fc;
+      text-decoration: underline;
+    }
+
+    .pw-match-status {
+      margin-top: 5px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: none;
+    }
+    .pw-match-status.show { display: block; }
+    .pw-match-status.match { color: #4ade80; }
+    .pw-match-status.no-match { color: #f87171; }
+  </style>
+</head>
+<body>
+
+<div class="auth-wrapper">
+  <div class="auth-card">
+    
+    <div class="brand-header">
+      <div class="brand-logo-pill">
+        <span>⚡</span>
+        <span>Resume<strong>AI</strong></span>
+      </div>
+      <h1 class="brand-title">Recruiter Portal</h1>
+    </div>
+
+    <!-- Toggle Tabs: Sign In / Sign Up -->
+    <div class="auth-tabs">
+      <button type="button" id="tabSignIn" class="auth-tab-btn active" onclick="switchAuthTab('signin')">Sign In</button>
+      <button type="button" id="tabSignUp" class="auth-tab-btn" onclick="switchAuthTab('signup')">Sign Up</button>
+    </div>
+
+    {% if error %}
+    <div class="status-alert alert-error-box" role="alert">
+      <span>⚠</span>
+      <div>{{ error }}</div>
+    </div>
+    {% endif %}
+
+    {% if message %}
+    <div class="status-alert alert-success-box" role="alert">
+      <span>✓</span>
+      <div>{{ message }}</div>
+    </div>
+    {% endif %}
+
+    <!-- ── SIGN IN FORM ────────────────────────────────────────── -->
+    <form id="signInForm" action="/login" method="post" autocomplete="on">
+      <input type="hidden" name="next" value="{{ next_url or '/' }}" />
+
+      <div class="field-group">
+        <label for="login_username" class="field-label">Username or Email</label>
+        <div class="input-wrapper">
+          <input 
+            type="text" 
+            id="login_username" 
+            name="username" 
+            class="text-input" 
+            placeholder="Username or email" 
+            required 
+            autocomplete="username"
+            autofocus
+          />
+          <span class="input-icon">👤</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="login_password" class="field-label">Password</label>
+        <div class="input-wrapper">
+          <input 
+            type="password" 
+            id="login_password" 
+            name="password" 
+            class="text-input has-toggle" 
+            placeholder="Password" 
+            required 
+            autocomplete="current-password"
+          />
+          <span class="input-icon">🔒</span>
+          <button type="button" class="password-toggle-btn" onclick="togglePassword('login_password', this)" aria-label="Show password" title="Show password">
+            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </button>
+        </div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 6px;">
+          <a href="/forgot-password" class="forgot-link">Forgot password?</a>
+        </div>
+      </div>
+
+      <button type="submit" class="submit-button">Sign In</button>
+    </form>
+
+    <!-- ── SIGN UP FORM ────────────────────────────────────────── -->
+    <form id="signUpForm" action="/signup" method="post" autocomplete="off" style="display: none;" onsubmit="return validateSignupForm()">
+      <div class="field-group">
+        <label for="signup_username" class="field-label">Username</label>
+        <div class="input-wrapper">
+          <input 
+            type="text" 
+            id="signup_username" 
+            name="username" 
+            class="text-input" 
+            placeholder="Username" 
+            required 
+          />
+          <span class="input-icon">👤</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="signup_email" class="field-label">Email</label>
+        <div class="input-wrapper">
+          <input 
+            type="email" 
+            id="signup_email" 
+            name="email" 
+            class="text-input" 
+            placeholder="you@gmail.com" 
+            required 
+          />
+          <span class="input-icon">✉️</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="signup_password" class="field-label">Password</label>
+        <div class="input-wrapper">
+          <input 
+            type="password" 
+            id="signup_password" 
+            name="password" 
+            class="text-input has-toggle" 
+            placeholder="Min. 8 characters" 
+            required 
+            minlength="8"
+            oninput="checkPasswordMatch();"
+          />
+          <span class="input-icon">🔒</span>
+          <button type="button" class="password-toggle-btn" onclick="togglePassword('signup_password', this)" aria-label="Show password" title="Show password">
+            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="signup_confirm_password" class="field-label">Confirm Password</label>
+        <div class="input-wrapper">
+          <input 
+            type="password" 
+            id="signup_confirm_password" 
+            name="confirm_password" 
+            class="text-input has-toggle" 
+            placeholder="Confirm password" 
+            required 
+            minlength="8"
+            oninput="checkPasswordMatch();"
+          />
+          <span class="input-icon">🔒</span>
+          <button type="button" class="password-toggle-btn" onclick="togglePassword('signup_confirm_password', this)" aria-label="Show password" title="Show password">
+            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="pw-match-status" id="pwMatchStatus"></div>
+      </div>
+
+      <button type="submit" id="signupSubmitBtn" class="submit-button" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+        Sign Up
+      </button>
+    </form>
+
+  </div>
+</div>
+
+<script>
+  function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const isPassword = input.type === 'password';
+    input.type = isPassword ? 'text' : 'password';
+    btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+    btn.setAttribute('title', isPassword ? 'Hide password' : 'Show password');
+
+    const eyeOpen = btn.querySelector('.eye-open');
+    const eyeClosed = btn.querySelector('.eye-closed');
+    if (eyeOpen && eyeClosed) {
+      eyeOpen.style.display = isPassword ? 'none' : 'block';
+      eyeClosed.style.display = isPassword ? 'block' : 'none';
+    }
+  }
+
+  function switchAuthTab(tab) {
+    const signInForm = document.getElementById('signInForm');
+    const signUpForm = document.getElementById('signUpForm');
+    const tabSignIn = document.getElementById('tabSignIn');
+    const tabSignUp = document.getElementById('tabSignUp');
+
+    if (tab === 'signin') {
+      signInForm.style.display = 'block';
+      signUpForm.style.display = 'none';
+      tabSignIn.classList.add('active');
+      tabSignUp.classList.remove('active');
+    } else {
+      signInForm.style.display = 'none';
+      signUpForm.style.display = 'block';
+      tabSignIn.classList.remove('active');
+      tabSignUp.classList.add('active');
+    }
+  }
+
+  {% if active_tab | default('') == 'signup' %}
+    document.addEventListener('DOMContentLoaded', function() {
+      switchAuthTab('signup');
+    });
+  {% endif %}
+
+  function checkPasswordMatch() {
+    const pw = document.getElementById('signup_password').value;
+    const cpw = document.getElementById('signup_confirm_password').value;
+    const status = document.getElementById('pwMatchStatus');
+
+    if (!cpw) {
+      status.classList.remove('show', 'match', 'no-match');
+      return;
+    }
+
+    status.classList.add('show');
+    if (pw === cpw) {
+      status.classList.add('match');
+      status.classList.remove('no-match');
+      status.textContent = '✓ Passwords match';
+    } else {
+      status.classList.add('no-match');
+      status.classList.remove('match');
+      status.textContent = '✗ Passwords do not match';
+    }
+  }
+
+  function validateSignupForm() {
+    const pw = document.getElementById('signup_password').value;
+    const cpw = document.getElementById('signup_confirm_password').value;
+    const email = document.getElementById('signup_email').value;
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      alert('Please enter a valid email address.');
+      return false;
+    }
+
+    if (pw.length < 8) {
+      alert('Password must be at least 8 characters.');
+      return false;
+    }
+
+    if (pw !== cpw) {
+      alert('Passwords do not match.');
+      return false;
+    }
+
+    return true;
+  }
+</script>
+
+</body>
+</html>

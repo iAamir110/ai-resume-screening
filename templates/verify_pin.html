@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Verify Email – ResumeAI Screening</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css" />
+  <style>
+    :root {
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: #090d16;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .auth-wrapper {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      background: 
+        radial-gradient(ellipse 65% 50% at 50% 10%, rgba(99, 102, 241, 0.18), transparent 70%),
+        radial-gradient(ellipse 40% 40% at 85% 85%, rgba(139, 92, 246, 0.1), transparent 70%),
+        radial-gradient(ellipse 40% 40% at 15% 80%, rgba(59, 130, 246, 0.08), transparent 70%),
+        #090d16;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(19, 27, 46, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 34px 30px;
+      box-shadow: 
+        0 24px 48px -12px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      position: relative;
+      z-index: 1;
+      animation: cardAppear 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes cardAppear {
+      0% { opacity: 0; transform: translateY(12px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .verify-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .verify-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.15));
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      font-size: 1.8rem;
+      margin-bottom: 16px;
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.2); }
+      50% { box-shadow: 0 0 0 12px rgba(99, 102, 241, 0); }
+    }
+
+    .verify-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: -0.025em;
+      margin-bottom: 6px;
+    }
+
+    .verify-subtitle {
+      font-size: 0.86rem;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    .verify-email-highlight {
+      color: #a5b4fc;
+      font-weight: 600;
+    }
+
+    .status-alert {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      margin-bottom: 18px;
+    }
+
+    .alert-error-box {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .alert-success-box {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+
+    .alert-info-box {
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      color: #a5b4fc;
+    }
+
+    .pin-input-group {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin: 24px 0;
+    }
+
+    .pin-digit {
+      width: 52px;
+      height: 60px;
+      background: rgba(12, 18, 32, 0.75);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+    }
+
+    .pin-digit:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+      transform: translateY(-2px);
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .pin-digit.filled {
+      border-color: #4ade80;
+      background: rgba(34, 197, 94, 0.06);
+    }
+
+    .hidden-pin-input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .submit-button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 8px;
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.38);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .submit-button:hover {
+      opacity: 0.95;
+      transform: translateY(-1px);
+    }
+
+    .submit-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .resend-section {
+      text-align: center;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .resend-text {
+      font-size: 0.82rem;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+
+    .resend-btn {
+      background: transparent;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      color: #a5b4fc;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 7px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .resend-btn:hover {
+      background: rgba(99, 102, 241, 0.12);
+      border-color: #6366f1;
+      color: #c7d2fe;
+    }
+
+    .resend-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .timer-text {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-top: 8px;
+    }
+
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 16px;
+      font-size: 0.82rem;
+      color: #64748b;
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      color: #a5b4fc;
+    }
+  </style>
+</head>
+<body>
+
+<div class="auth-wrapper">
+  <div class="auth-card">
+
+    <div class="verify-header">
+      <div class="verify-icon">📩</div>
+      <h1 class="verify-title">Verify Your Email</h1>
+      <p class="verify-subtitle">
+        We've sent a 6-digit verification code to<br>
+        <span class="verify-email-highlight">{{ email }}</span>
+      </p>
+    </div>
+
+    {% if error %}
+    <div class="status-alert alert-error-box" role="alert">
+      <span>⚠</span>
+      <div>{{ error }}</div>
+    </div>
+    {% endif %}
+
+    {% if message %}
+    <div class="status-alert alert-info-box" role="alert">
+      <span>📧</span>
+      <div>{{ message }}</div>
+    </div>
+    {% endif %}
+
+    <!-- PIN Verification Form -->
+    <form id="verifyForm" action="/verify-pin" method="post">
+      <input type="hidden" name="user_id" value="{{ user_id }}" />
+      <input type="hidden" name="email" value="{{ email }}" />
+      <input type="hidden" name="pin" id="pinHidden" value="" />
+
+      <div class="pin-input-group">
+        <input type="text" class="pin-digit" maxlength="1" data-index="0" inputmode="numeric" pattern="[0-9]" autocomplete="off" />
+        <input type="text" class="pin-digit" maxlength="1" data-index="1" inputmode="numeric" pattern="[0-9]" autocomplete="off" />
+        <input type="text" class="pin-digit" maxlength="1" data-index="2" inputmode="numeric" pattern="[0-9]" autocomplete="off" />
+        <input type="text" class="pin-digit" maxlength="1" data-index="3" inputmode="numeric" pattern="[0-9]" autocomplete="off" />
+        <input type="text" class="pin-digit" maxlength="1" data-index="4" inputmode="numeric" pattern="[0-9]" autocomplete="off" />
+        <input type="text" class="pin-digit" maxlength="1" data-index="5" inputmode="numeric" pattern="[0-9]" autocomplete="off" />
+      </div>
+
+      <button type="submit" id="verifyBtn" class="submit-button" disabled>
+        Verify Code
+      </button>
+    </form>
+
+    <!-- Resend PIN section -->
+    <div class="resend-section">
+      <form action="/resend-pin" method="post" style="display:inline;">
+        <input type="hidden" name="user_id" value="{{ user_id }}" />
+        <input type="hidden" name="email" value="{{ email }}" />
+        <button type="submit" class="resend-btn" id="resendBtn">
+          Resend Code
+        </button>
+      </form>
+      <div class="timer-text" id="timerText">Code expires in <span id="countdown">10:00</span></div>
+    </div>
+
+    <a href="/login" class="back-link">← Back to Sign In</a>
+
+  </div>
+</div>
+
+<script>
+  // ── PIN digit input logic ──────────────────────────────────
+  const digits = document.querySelectorAll('.pin-digit');
+  const pinHidden = document.getElementById('pinHidden');
+  const verifyBtn = document.getElementById('verifyBtn');
+
+  digits.forEach((input, index) => {
+    input.addEventListener('input', (e) => {
+      const val = e.target.value.replace(/\D/g, '');
+      e.target.value = val.charAt(0) || '';
+
+      if (val && index < digits.length - 1) {
+        digits[index + 1].focus();
+      }
+
+      if (val) {
+        e.target.classList.add('filled');
+      } else {
+        e.target.classList.remove('filled');
+      }
+
+      updatePinValue();
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !e.target.value && index > 0) {
+        digits[index - 1].focus();
+        digits[index - 1].value = '';
+        digits[index - 1].classList.remove('filled');
+        updatePinValue();
+      }
+    });
+
+    input.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const pastedData = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+      for (let i = 0; i < Math.min(pastedData.length, digits.length); i++) {
+        digits[i].value = pastedData.charAt(i);
+        digits[i].classList.add('filled');
+      }
+      const focusIdx = Math.min(pastedData.length, digits.length - 1);
+      digits[focusIdx].focus();
+      updatePinValue();
+    });
+
+    input.addEventListener('focus', () => {
+      input.select();
+    });
+  });
+
+  // Focus first digit on load
+  digits[0].focus();
+
+  function updatePinValue() {
+    let pin = '';
+    digits.forEach(d => { pin += d.value; });
+    pinHidden.value = pin;
+    verifyBtn.disabled = pin.length !== 6;
+  }
+
+  // ── Countdown Timer ────────────────────────────────────────
+  let totalSeconds = 10 * 60; // 10 minutes
+  const countdownEl = document.getElementById('countdown');
+
+  function updateCountdown() {
+    if (totalSeconds <= 0) {
+      countdownEl.textContent = 'Expired';
+      countdownEl.style.color = '#ef4444';
+      return;
+    }
+    totalSeconds--;
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    countdownEl.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+
+    if (totalSeconds <= 60) {
+      countdownEl.style.color = '#f59e0b';
+    }
+
+    setTimeout(updateCountdown, 1000);
+  }
+
+  updateCountdown();
+</script>
+
+</body>
+</html>

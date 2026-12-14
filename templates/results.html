@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Resume Screening – Results</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+  <style>
+    /* ── Email Modal Styles ──────────────────────────────────────────── */
+    .email-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(6px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+    }
+    .email-modal-overlay.visible { display: flex; }
+
+    .email-modal {
+      background: var(--card-bg, #1e293b);
+      border: 1px solid var(--border, rgba(255,255,255,0.08));
+      border-radius: 16px;
+      width: 90%;
+      max-width: 780px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+      animation: modalSlideIn 0.3s ease;
+    }
+
+    @keyframes modalSlideIn {
+      from { opacity: 0; transform: translateY(30px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .email-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border, rgba(255,255,255,0.08));
+    }
+
+    .email-modal-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--text, #f8fafc);
+    }
+    .email-modal-header h2 span { color: var(--accent, #6366f1); }
+
+    .email-modal-close {
+      background: none;
+      border: none;
+      color: var(--muted, #94a3b8);
+      font-size: 1.4rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+    .email-modal-close:hover { color: #f87171; background: rgba(248,113,113,0.1); }
+
+    .email-modal-body {
+      padding: 20px 24px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .email-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border, rgba(255,255,255,0.08));
+      padding-bottom: 12px;
+    }
+    .email-tab {
+      padding: 8px 16px;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted, #94a3b8);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .email-tab:hover { background: rgba(99,102,241,0.08); color: var(--text, #f8fafc); }
+    .email-tab.active {
+      background: rgba(99,102,241,0.15);
+      border-color: var(--accent, #6366f1);
+      color: var(--accent, #6366f1);
+    }
+
+    .email-recipient-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      background: rgba(99,102,241,0.06);
+      border-radius: 10px;
+      border: 1px solid rgba(99,102,241,0.12);
+    }
+    .email-recipient-info .recipient-details {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+    .email-recipient-info .recipient-name {
+      font-weight: 600;
+      color: var(--text, #f8fafc);
+      font-size: 0.95rem;
+    }
+    .email-recipient-info .recipient-email-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .email-recipient-info .recipient-email-input {
+      background: var(--surface, #0f172a);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      padding: 4px 10px;
+      color: #38bdf8;
+      font-family: monospace;
+      font-size: 0.82rem;
+      width: 100%;
+      max-width: 280px;
+      transition: all 0.2s;
+    }
+    .email-recipient-info .recipient-email-input:focus {
+      outline: none;
+      border-color: var(--accent, #6366f1);
+      box-shadow: 0 0 0 2px rgba(99,102,241,0.25);
+    }
+    .email-recipient-info .recipient-status {
+      margin-left: auto;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .recipient-status.selected { background: rgba(34,197,94,0.15); color: #22c55e; }
+    .recipient-status.rejected { background: rgba(239,68,68,0.15); color: #ef4444; }
+
+    .email-field {
+      margin-bottom: 12px;
+    }
+    .email-field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted, #94a3b8);
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    .email-field input,
+    .email-field textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border, rgba(255,255,255,0.12));
+      background: var(--surface, #0f172a);
+      color: var(--text, #f8fafc);
+      font-size: 0.88rem;
+      font-family: inherit;
+      resize: vertical;
+      transition: border-color 0.2s;
+      box-sizing: border-box;
+    }
+    .email-field input:focus,
+    .email-field textarea:focus {
+      outline: none;
+      border-color: var(--accent, #6366f1);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+    }
+    .email-field textarea {
+      min-height: 200px;
+      line-height: 1.6;
+    }
+
+    .email-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .email-nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border, rgba(255,255,255,0.12));
+      background: transparent;
+      color: var(--muted, #94a3b8);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .email-nav-btn:hover:not(:disabled) { background: rgba(99,102,241,0.1); color: var(--text, #f8fafc); }
+    .email-nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .email-nav-counter {
+      font-size: 0.82rem;
+      color: var(--muted, #94a3b8);
+      font-weight: 500;
+    }
+
+    .email-modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px 24px;
+      border-top: 1px solid var(--border, rgba(255,255,255,0.08));
+    }
+
+    .email-send-all-btn {
+      padding: 10px 24px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .email-send-all-btn:hover { transform: translateY(-1px); box-shadow: 0 5px 20px rgba(99,102,241,0.4); }
+    .email-send-all-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .email-send-one-btn {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: 1px solid rgba(34,197,94,0.4);
+      background: rgba(34,197,94,0.1);
+      color: #22c55e;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .email-send-one-btn:hover { background: rgba(34,197,94,0.2); }
+
+    .email-status-bar {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      display: none;
+      margin-top: 10px;
+    }
+    .email-status-bar.success { display: block; background: rgba(34,197,94,0.12); color: #22c55e; border: 1px solid rgba(34,197,94,0.25); }
+    .email-status-bar.error   { display: block; background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid rgba(239,68,68,0.25); }
+    .email-status-bar.sending { display: block; background: rgba(99,102,241,0.12); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.25); }
+
+    .no-email-warning {
+      color: #f59e0b;
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Email column in results table */
+    .email-cell {
+      font-size: 0.8rem;
+      color: var(--accent, #6366f1);
+      font-family: monospace;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .email-cell.no-email { color: var(--muted, #94a3b8); font-style: italic; font-family: inherit; }
+
+    /* Candidate title styling */
+    .candidate-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 4px;
+    }
+    .candidate-real-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text, #f8fafc);
+      letter-spacing: -0.01em;
+    }
+    .candidate-filename-sub {
+      font-size: 0.73rem;
+      color: var(--muted, #94a3b8);
+      font-family: monospace;
+      opacity: 0.85;
+    }
+
+    /* ── Sent Confirmation Popup (SMS Style with Animated Checkmark) ── */
+    .sent-popup-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(8px);
+      z-index: 10001;
+      align-items: center;
+      justify-content: center;
+    }
+    .sent-popup-overlay.visible { display: flex; }
+
+    .sent-popup-card {
+      background: var(--card-bg, #1e293b);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 34px 28px;
+      width: 90%;
+      max-width: 440px;
+      text-align: center;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(34, 197, 94, 0.15);
+      animation: popupZoom 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popupZoom {
+      0%   { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .sent-popup-check-wrap {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 18px;
+    }
+
+    .checkmark-svg {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      display: block;
+      stroke-width: 3.5;
+      stroke: #22c55e;
+      stroke-miterlimit: 10;
+      animation: checkFill .4s ease-in-out .4s forwards;
+    }
+
+    .checkmark-circle {
+      stroke-dasharray: 166;
+      stroke-dashoffset: 166;
+      stroke-width: 3.5;
+      stroke-miterlimit: 10;
+      stroke: #22c55e;
+      fill: rgba(34, 197, 94, 0.08);
+      animation: checkStroke .6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+
+    .checkmark-check {
+      transform-origin: 50% 50%;
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      stroke: #22c55e;
+      animation: checkStroke .3s cubic-bezier(0.65, 0, 0.45, 1) .45s forwards;
+    }
+
+    @keyframes checkStroke {
+      100% { stroke-dashoffset: 0; }
+    }
+    @keyframes checkFill {
+      100% { box-shadow: inset 0 0 0 40px rgba(34, 197, 94, 0.12); }
+    }
+
+    .sent-popup-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin: 0 0 6px;
+    }
+
+    .sent-popup-msg {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      line-height: 1.5;
+      margin: 0 0 18px;
+    }
+
+    .sent-popup-stats {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 22px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      text-align: left;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .sent-stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .sent-stat-row:last-child { border-bottom: none; }
+    .sent-stat-name { font-weight: 600; color: #f8fafc; font-size: 0.84rem; }
+    .sent-stat-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #22c55e;
+      background: rgba(34, 197, 94, 0.15);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .sent-popup-btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+      transition: all 0.2s;
+    }
+    .sent-popup-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.45);
+    }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">
+    <span class="logo-icon">⚡</span>
+    <span class="logo-text">Resume<strong>AI</strong></span>
+  </div>
+  <nav class="nav">
+    <a href="/"           class="nav-item">📋 Screening</a>
+    <a href="/records"    class="nav-item">📁 Records</a>
+    <a href="/export"     class="nav-item active">📤 Export CSV</a>
+    <a href="/logout"     class="nav-item" style="color: #f87171; margin-top: 16px;">🚪 Logout</a>
+  </nav>
+  <div class="sidebar-footer">v3.0 · Explainable AI</div>
+</aside>
+
+<main class="main">
+
+  <header class="page-header">
+    <div>
+      <h1>Ranking Results</h1>
+      <p class="subtitle">{{ total }} candidate{{ 's' if total != 1 else '' }} analysed · sorted by AI score {% if session %}· Session: <span style="font-family: monospace; color: #a5b4fc;">{{ session.id }}</span>{% endif %}</p>
+    </div>
+    <div class="header-actions">
+      <a href="/export?fmt=csv"  class="btn btn-outline">📥 CSV</a>
+      <a href="/export?fmt=json" class="btn btn-outline">📥 JSON</a>
+      <button class="btn btn-primary" onclick="openEmailModal()" id="emailAllBtn" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">
+        ✉️ Send Emails
+      </button>
+      <a href="/"       class="btn btn-primary">← New Analysis</a>
+    </div>
+  </header>
+
+  <!-- Summary strip -->
+  {% set shortlisted = candidates | selectattr('status', 'equalto', 'Shortlisted') | list | length %}
+  <div class="summary-strip">
+    <div class="summary-item">
+      <span class="summary-num">{{ total }}</span>
+      <span class="summary-label">Total</span>
+    </div>
+    <div class="summary-item green">
+      <span class="summary-num">{{ shortlisted }}</span>
+      <span class="summary-label">Shortlisted</span>
+    </div>
+    <div class="summary-item red">
+      <span class="summary-num">{{ total - shortlisted }}</span>
+      <span class="summary-label">Rejected</span>
+    </div>
+    {% if candidates %}
+    <div class="summary-item blue">
+      <span class="summary-num">{{ candidates[0].score }}%</span>
+      <span class="summary-label">Top Score</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Results table -->
+  <div class="card table-card">
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Candidate</th>
+          <th>Email</th>
+          <th>Score</th>
+          <th>Grade</th>
+          <th>Semantic Sim.</th>
+          <th>Keyword Match</th>
+          <th>Status</th>
+          <th>Explain</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in candidates %}
+        <tr class="{{ 'row-shortlisted' if c.status == 'Shortlisted' else 'row-rejected' }}">
+          <td class="rank-cell">{{ c.rank }}</td>
+          <td class="name-cell">
+            <div class="candidate-title-wrap">
+              <span class="candidate-real-name">{{ c.name }}</span>
+              {% if c.filename and c.filename != c.name %}
+              <span class="candidate-filename-sub">📄 {{ c.filename }}</span>
+              {% endif %}
+            </div>
+            {% if c.error is defined and c.error %}
+            <span class="error-tag">⚠ {{ c.error }}</span>
+            {% endif %}
+            {% if c.ml_hire_probability is not none %}
+            <span class="ml-prob-pill">ML P(Hire) {{ "%.0f"|format(c.ml_hire_probability * 100) }}%</span>
+            {% endif %}
+          </td>
+          <td class="email-cell {{ 'no-email' if not c.contact_info or not c.contact_info.email else '' }}" id="row-email-{{ c.candidate_id or c.rank }}">
+            {% if c.contact_info and c.contact_info.email %}
+              {{ c.contact_info.email }}
+            {% else %}
+              No email found
+            {% endif %}
+          </td>
+          <td class="score-cell">
+            <div class="score-wrap">
+              <span class="score-num">{{ c.score }}%</span>
+              <div class="score-bar">
+                <div class="score-fill" style="width:{{ c.score }}%; background: {{ '#22c55e' if c.score >= 70 else '#f59e0b' if c.score >= 50 else '#ef4444' }}"></div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge grade-{{ c.grade | lower | replace(' ', '-') }}">{{ c.grade }}</span>
+          </td>
+          <td class="metric-cell">{{ "%.1f"|format(c.semantic_sim * 100) }}%</td>
+          <td class="metric-cell">{{ "%.1f"|format(c.keyword_ratio * 100) }}%</td>
+          <td>
+            {% if c.status == 'Shortlisted' %}
+            <span class="badge badge-green">✓ Shortlisted</span>
+            {% else %}
+            <span class="badge badge-red">✗ Rejected</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.explanation %}
+            <button class="expand-btn" onclick="toggleExplain('explain-{{ c.rank }}')">Why? ▾</button>
+            {% else %}
+            <span class="shap-empty">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% if c.explanation %}
+        <tr class="explain-row hidden" id="explain-{{ c.rank }}">
+          <td colspan="9">
+            <div class="explain-panel">
+              <!-- 1. Concise Human-Readable Explanation -->
+              {% if c.explanation.summary_explanation %}
+              <div class="explain-summary-callout">
+                <strong>Why this ranking?</strong> {{ c.explanation.summary_explanation }}
+              </div>
+              {% endif %}
+
+              <div class="explain-grid">
+                <!-- 2. Skills Analysis: Matching & Missing -->
+                <div class="explain-card">
+                  <div class="explain-card-title">
+                    <span>Technical Skills Match</span>
+                    <span>{{ c.explanation.matching_skills | length }} matched</span>
+                  </div>
+                  <div>
+                    <div style="font-size: .75rem; color: var(--muted); margin-bottom: 6px;">Matching Skills (Found in Resume):</div>
+                    <div class="skill-pill-list">
+                      {% for s in c.explanation.matching_skills %}
+                      <span class="skill-pill matching">✓ {{ s }}</span>
+                      {% else %}
+                      <span class="skill-pill empty">None identified</span>
+                      {% endfor %}
+                    </div>
+                  </div>
+                  <div style="margin-top: 6px;">
+                    <div style="font-size: .75rem; color: var(--muted); margin-bottom: 6px;">Missing Required Skills:</div>
+                    <div class="skill-pill-list">
+                      {% for s in c.explanation.missing_skills %}
+                      <span class="skill-pill missing">✗ {{ s }}</span>
+                      {% else %}
+                      <span class="skill-pill matching">✓ No missing core skills identified</span>
+                      {% endfor %}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3. Qualifications & Model-Used Features -->
+                <div class="explain-card">
+                  <div class="explain-card-title">
+                    <span>Model Feature Diagnostics</span>
+                    <span style="font-size: .7rem; font-weight: normal; color: var(--muted);">Direct ML Inputs</span>
+                  </div>
+                  {% if c.explanation.relevant_experience %}
+                  <div class="diag-item">
+                    <span class="diag-label">Experience:</span>
+                    <span>{{ c.explanation.relevant_experience.summary }}</span>
+                    {% if c.explanation.relevant_experience.meets_requirement is not none %}
+                    <span class="diag-badge {{ 'positive' if c.explanation.relevant_experience.meets_requirement else 'negative' }}">
+                      {{ 'Meets JD' if c.explanation.relevant_experience.meets_requirement else 'Below JD' }}
+                    </span>
+                    {% endif %}
+                  </div>
+                  {% endif %}
+
+                  {% if c.explanation.relevant_education %}
+                  <div class="diag-item">
+                    <span class="diag-label">Education:</span>
+                    <span>{{ c.explanation.relevant_education.summary }}</span>
+                  </div>
+                  {% endif %}
+
+                  {% if c.explanation.relevant_projects %}
+                  <div class="diag-item">
+                    <span class="diag-label">Projects:</span>
+                    <span>{{ c.explanation.relevant_projects.summary }}</span>
+                  </div>
+                  {% endif %}
+
+                  {% if c.explanation.score_breakdown %}
+                  <div class="diag-item">
+                    <span class="diag-label">Score Composition:</span>
+                    <span>
+                      NLP {{ c.explanation.score_breakdown.nlp_weighted_points }} pts (50%) +
+                      ML {{ c.explanation.score_breakdown.ml_weighted_points if c.explanation.score_breakdown.ml_weighted_points is not none else 'N/A' }} pts (50%)
+                      = <strong>{{ c.score }}%</strong>
+                    </span>
+                  </div>
+                  {% endif %}
+                </div>
+
+                <!-- 4. Model Drivers (SHAP Contributors) -->
+                <div class="explain-card">
+                  <div class="explain-card-title">
+                    <span>Model Attribution (SHAP)</span>
+                    <span style="font-size: .7rem; font-weight: normal; color: var(--muted);">{{ c.explanation.method }}</span>
+                  </div>
+                  {% set all_shap = c.explanation.top_features %}
+                  {% if all_shap %}
+                    {% set max_abs = all_shap | map(attribute='shap_value') | map('abs') | max %}
+                    {% for f in all_shap[:5] %}
+                    <div class="shap-bar-row">
+                      <span title="{{ f.feature }}">{{ f.feature }}</span>
+                      <div class="shap-bar-track">
+                        {% set pct = (f.shap_value | abs) / (max_abs if max_abs > 0 else 1) * 50 %}
+                        {% if f.shap_value >= 0 %}
+                        <div class="shap-bar-fill positive" style="width: {{ pct }}%;"></div>
+                        {% else %}
+                        <div class="shap-bar-fill negative" style="width: {{ pct }}%;"></div>
+                        {% endif %}
+                      </div>
+                      <span class="shap-value">{{ "%+.3f"|format(f.shap_value) }}</span>
+                    </div>
+                    {% endfor %}
+                  {% else %}
+                    <span class="shap-empty">No tabular ML attributions available for this row.</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- 5. Transparency & Methodology Note -->
+              {% if c.explanation.methodology_and_limitations %}
+              <div class="explain-methodology">
+                ℹ <strong>Honest AI Disclosure:</strong> {{ c.explanation.methodology_and_limitations }}
+              </div>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if not candidates %}
+    <div class="empty-state">
+      <div class="big">📭</div>
+      <p>No candidates analysed yet.</p>
+    </div>
+    {% endif %}
+  </div>
+
+</main>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!--  EMAIL COMPOSER MODAL                                                     -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div class="email-modal-overlay" id="emailModal">
+  <div class="email-modal">
+    <div class="email-modal-header">
+      <h2>✉️ <span>Candidate Email Composer</span></h2>
+      <button class="email-modal-close" onclick="closeEmailModal()">✕</button>
+    </div>
+
+    <div class="email-modal-body">
+      <!-- Tabs: Selected / Rejected -->
+      <div class="email-tabs">
+        <button class="email-tab active" id="tabSelected" onclick="switchEmailTab('selected')">
+          🎉 Shortlisted (<span id="selectedCount">0</span>)
+        </button>
+        <button class="email-tab" id="tabRejected" onclick="switchEmailTab('rejected')">
+          💪 Not Selected (<span id="rejectedCount">0</span>)
+        </button>
+      </div>
+
+      <!-- Navigation: prev/next through candidates -->
+      <div class="email-nav-row">
+        <button class="email-nav-btn" id="prevEmailBtn" onclick="navigateEmail(-1)">← Prev</button>
+        <span class="email-nav-counter" id="emailNavCounter">1 of 3</span>
+        <button class="email-nav-btn" id="nextEmailBtn" onclick="navigateEmail(1)">Next →</button>
+      </div>
+
+      <!-- Recipient info -->
+      <div class="email-recipient-info" id="recipientInfo">
+        <div class="recipient-details">
+          <div class="recipient-name" id="recipientName">John Doe</div>
+          <div class="recipient-email-row">
+            <span style="font-size:0.75rem; color:#94a3b8;">To:</span>
+            <input type="email" id="recipientEmailInput" class="recipient-email-input" placeholder="candidate@example.com" onchange="onRecipientEmailChange()" oninput="onRecipientEmailInput()" />
+          </div>
+        </div>
+        <span class="recipient-status selected" id="recipientStatus">Selected</span>
+      </div>
+
+      <!-- Subject -->
+      <div class="email-field">
+        <label>Subject</label>
+        <input type="text" id="emailSubject" placeholder="Email subject line..."/>
+      </div>
+
+      <!-- Body (HTML content editable) -->
+      <div class="email-field">
+        <label>Email Body (you can edit this freely)</label>
+        <textarea id="emailBody" placeholder="Compose your email..."></textarea>
+      </div>
+
+      <!-- Status bar -->
+      <div class="email-status-bar" id="emailStatusBar"></div>
+    </div>
+
+    <div class="email-modal-footer">
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <button class="email-send-one-btn" onclick="sendCurrentEmail()">📨 Send This Email</button>
+        <span id="noEmailWarning" class="no-email-warning" style="display:none;">⚠ No email found</span>
+      </div>
+      <button class="email-send-all-btn" onclick="sendAllEmails()" id="sendAllBtn">
+        🚀 Send All Emails
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!--  SENT CONFIRMATION POPUP (SMS STYLE WITH ANIMATED CHECKMARK)              -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div class="sent-popup-overlay" id="sentPopupModal">
+  <div class="sent-popup-card">
+    <div class="sent-popup-check-wrap">
+      <svg viewBox="0 0 52 52" class="checkmark-svg">
+        <circle class="checkmark-circle" cx="26" cy="26" r="24" fill="none"/>
+        <path class="checkmark-check" fill="none" d="M14 27l8 8 16-16"/>
+      </svg>
+    </div>
+    <h3 class="sent-popup-title" id="sentPopupTitle">Emails Sent Successfully!</h3>
+    <p class="sent-popup-msg" id="sentPopupMsg">Candidate notification emails have been dispatched.</p>
+    <div class="sent-popup-stats" id="sentPopupStats"></div>
+    <button class="sent-popup-btn" onclick="closeSentPopup()">Done / Got It ✓</button>
+  </div>
+</div>
+
+<script>
+  function toggleExplain(id) {
+    const row = document.getElementById(id);
+    row.classList.toggle('hidden');
+  }
+
+  // ── Candidate Email Data ─────────────────────────────────────────────────
+  // Build a lightweight version for JS with extracted real names and filenames
+  const ALL_CANDIDATES = [
+    {% for c in candidates %}
+    {
+      candidate_id: {{ (c.candidate_id or "") | tojson }},
+      name: {{ c.name | tojson }},
+      filename: {{ (c.filename or c.name) | tojson }},
+      score: {{ c.score }},
+      status: {{ c.status | tojson }},
+      grade: {{ c.grade | tojson }},
+      contact_info: {{ (c.contact_info or {}) | tojson }},
+      rank: {{ c.rank }}
+    }{{ "," if not loop.last else "" }}
+    {% endfor %}
+  ];
+
+  // Separate into selected (shortlisted) and rejected lists
+  const selectedCandidates = ALL_CANDIDATES.filter(c => c.status === 'Shortlisted');
+  const rejectedCandidates = ALL_CANDIDATES.filter(c => c.status !== 'Shortlisted');
+
+  // Current state
+  let currentTab = 'selected';
+  let currentIndex = 0;
+  let emailDrafts = {}; // keyed by "tab-index", stores {subject, body, sent, email}
+
+  function getCandidateEmail(c) {
+    return (c.contact_info && c.contact_info.email) ? c.contact_info.email : '';
+  }
+
+  function onRecipientEmailChange() {
+    const list = getCurrentList();
+    if (list.length === 0) return;
+    const c = list[currentIndex];
+    const newEmail = (document.getElementById('recipientEmailInput').value || '').trim();
+    if (!c.contact_info) c.contact_info = {};
+    c.contact_info.email = newEmail;
+
+    // Update row in table
+    const rowEl = document.getElementById(`row-email-${c.candidate_id || c.rank}`);
+    if (rowEl) {
+      if (newEmail) {
+        rowEl.textContent = newEmail;
+        rowEl.classList.remove('no-email');
+      } else {
+        rowEl.textContent = 'No email found';
+        rowEl.classList.add('no-email');
+      }
+    }
+
+    // Toggle warning badge
+    document.getElementById('noEmailWarning').style.display = newEmail ? 'none' : 'flex';
+  }
+
+  function onRecipientEmailInput() {
+    const val = (document.getElementById('recipientEmailInput').value || '').trim();
+    document.getElementById('noEmailWarning').style.display = val ? 'none' : 'flex';
+  }
+
+  function getCandidateName(c) {
+    // If real candidate name is already extracted and not a file extension, use directly
+    if (c.name && c.name.trim() && !c.name.match(/\.(pdf|docx|txt)$/i)) {
+      return c.name.trim();
+    }
+    let name = c.name || c.filename || 'Candidate';
+    name = name.replace(/\.(pdf|docx|txt)$/i, '');
+    name = name.replace(/[_-]/g, ' ').trim();
+    name = name.replace(/\b\w/g, l => l.toUpperCase());
+    return name;
+  }
+
+  function generateSelectedEmail(candidate) {
+    const name = getCandidateName(candidate);
+    return {
+      subject: `🎉 Congratulations ${name}! You've Been Shortlisted`,
+      body: `Dear ${name},\n\nWe are thrilled to inform you that after a thorough review of your application, you have been shortlisted for the next stage of our hiring process!\n\nYour resume stood out among ${ALL_CANDIDATES.length} candidates, and your skills and experience align excellently with our requirements. You scored ${candidate.score}% in our AI-powered screening.\n\nWhat's Next:\n• Our HR team will contact you shortly to schedule an interview\n• Please keep your phone and email accessible\n• Feel free to reply to this email if you have any questions\n\nWe look forward to speaking with you soon!\n\nBest regards,\nHR Team\nResumeAI Screening Platform`
+    };
+  }
+
+  function generateRejectedEmail(candidate) {
+    const name = getCandidateName(candidate);
+    return {
+      subject: `Your Application Update – ${name}`,
+      body: `Dear ${name},\n\nThank you for taking the time to apply and for your interest in our organization. We truly appreciate the effort you put into your application.\n\nAfter careful consideration, we regret to inform you that we have decided to move forward with other candidates whose profiles more closely match our current requirements.\n\nPlease know that this decision does not diminish the value of your skills and experience. The job market is competitive, and we encourage you to:\n\n• Continue developing your skills — your dedication is evident\n• Keep applying to roles that match your strengths\n• Consider expanding your skill set in areas that align with industry demand\n• Stay connected with us for future opportunities\n\nWe wish you the very best in your career journey. Your talent and determination will undoubtedly lead you to the right opportunity.\n\nWith warm regards,\nHR Team\nResumeAI Screening Platform`
+    };
+  }
+
+  function getCurrentList() {
+    return currentTab === 'selected' ? selectedCandidates : rejectedCandidates;
+  }
+
+  function getDraftKey() {
+    return `${currentTab}-${currentIndex}`;
+  }
+
+  function saveDraft() {
+    const key = getDraftKey();
+    const emailVal = document.getElementById('recipientEmailInput') ? document.getElementById('recipientEmailInput').value.trim() : '';
+    const list = getCurrentList();
+    if (list[currentIndex]) {
+      if (!list[currentIndex].contact_info) list[currentIndex].contact_info = {};
+      if (emailVal) list[currentIndex].contact_info.email = emailVal;
+    }
+    emailDrafts[key] = {
+      subject: document.getElementById('emailSubject').value,
+      body: document.getElementById('emailBody').value,
+      sent: emailDrafts[key]?.sent || false,
+    };
+  }
+
+  function loadCandidate() {
+    const list = getCurrentList();
+    if (list.length === 0) {
+      document.getElementById('recipientName').textContent = 'No candidates';
+      document.getElementById('recipientEmailInput').value = '';
+      document.getElementById('recipientEmailInput').disabled = true;
+      document.getElementById('emailSubject').value = '';
+      document.getElementById('emailBody').value = '';
+      document.getElementById('emailNavCounter').textContent = '0 of 0';
+      return;
+    }
+
+    const c = list[currentIndex];
+    const email = getCandidateEmail(c);
+    const name = getCandidateName(c);
+
+    document.getElementById('recipientName').textContent = name;
+    const emailInput = document.getElementById('recipientEmailInput');
+    emailInput.disabled = false;
+    emailInput.value = email || '';
+
+    const statusEl = document.getElementById('recipientStatus');
+    if (currentTab === 'selected') {
+      statusEl.textContent = '✓ Shortlisted';
+      statusEl.className = 'recipient-status selected';
+    } else {
+      statusEl.textContent = '✗ Not Selected';
+      statusEl.className = 'recipient-status rejected';
+    }
+
+    // Warning for no email
+    document.getElementById('noEmailWarning').style.display = email ? 'none' : 'flex';
+
+    // Load draft or generate default
+    const key = getDraftKey();
+    if (emailDrafts[key]) {
+      document.getElementById('emailSubject').value = emailDrafts[key].subject;
+      document.getElementById('emailBody').value = emailDrafts[key].body;
+    } else {
+      const draft = currentTab === 'selected' ? generateSelectedEmail(c) : generateRejectedEmail(c);
+      document.getElementById('emailSubject').value = draft.subject;
+      document.getElementById('emailBody').value = draft.body;
+      emailDrafts[key] = { subject: draft.subject, body: draft.body, sent: false };
+    }
+
+    // Navigation
+    document.getElementById('emailNavCounter').textContent = `${currentIndex + 1} of ${list.length}`;
+    document.getElementById('prevEmailBtn').disabled = currentIndex <= 0;
+    document.getElementById('nextEmailBtn').disabled = currentIndex >= list.length - 1;
+  }
+
+  function switchEmailTab(tab) {
+    saveDraft();
+    currentTab = tab;
+    currentIndex = 0;
+
+    document.getElementById('tabSelected').classList.toggle('active', tab === 'selected');
+    document.getElementById('tabRejected').classList.toggle('active', tab === 'rejected');
+
+    loadCandidate();
+  }
+
+  function navigateEmail(direction) {
+    saveDraft();
+    const list = getCurrentList();
+    currentIndex = Math.max(0, Math.min(list.length - 1, currentIndex + direction));
+    loadCandidate();
+  }
+
+  function openEmailModal() {
+    document.getElementById('selectedCount').textContent = selectedCandidates.length;
+    document.getElementById('rejectedCount').textContent = rejectedCandidates.length;
+
+    currentTab = selectedCandidates.length > 0 ? 'selected' : 'rejected';
+    currentIndex = 0;
+
+    document.getElementById('tabSelected').classList.toggle('active', currentTab === 'selected');
+    document.getElementById('tabRejected').classList.toggle('active', currentTab === 'rejected');
+
+    loadCandidate();
+    document.getElementById('emailModal').classList.add('visible');
+    hideStatus();
+  }
+
+  function closeEmailModal() {
+    saveDraft();
+    document.getElementById('emailModal').classList.remove('visible');
+  }
+
+  function showStatus(msg, type) {
+    const bar = document.getElementById('emailStatusBar');
+    bar.textContent = msg;
+    bar.className = 'email-status-bar ' + type;
+  }
+
+  function hideStatus() {
+    document.getElementById('emailStatusBar').className = 'email-status-bar';
+  }
+
+  // ── Animated Sent Confirmation Popup ─────────────────────────────────────
+  function openSentPopup(title, msg, items) {
+    document.getElementById('sentPopupTitle').textContent = title;
+    document.getElementById('sentPopupMsg').textContent = msg;
+
+    const statsEl = document.getElementById('sentPopupStats');
+    if (items && items.length > 0) {
+      statsEl.innerHTML = items.map(item => `
+        <div class="sent-stat-row">
+          <div>
+            <span class="sent-stat-name">${item.name}</span>
+            <span style="font-size:0.75rem; color:#94a3b8; margin-left:6px;">(${item.email || 'no email'})</span>
+          </div>
+          <span class="sent-stat-badge">${item.status || 'Sent ✓'}</span>
+        </div>
+      `).join('');
+      statsEl.style.display = 'block';
+    } else {
+      statsEl.style.display = 'none';
+    }
+
+    document.getElementById('sentPopupModal').classList.add('visible');
+  }
+
+  function closeSentPopup() {
+    document.getElementById('sentPopupModal').classList.remove('visible');
+  }
+
+  async function sendCurrentEmail() {
+    saveDraft();
+    const list = getCurrentList();
+    if (list.length === 0) return;
+
+    const c = list[currentIndex];
+    const email = (document.getElementById('recipientEmailInput').value || getCandidateEmail(c)).trim();
+    const candidateName = getCandidateName(c);
+
+    if (!email || !email.includes('@')) {
+      showStatus('⚠ Cannot send — please enter a valid recipient email address above.', 'error');
+      document.getElementById('recipientEmailInput').focus();
+      return;
+    }
+
+    const key = getDraftKey();
+    const draft = emailDrafts[key];
+
+    showStatus('📤 Sending email...', 'sending');
+
+    try {
+      const resp = await fetch('/api/v1/send-candidate-emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          emails: [{
+            to: email,
+            name: candidateName,
+            candidate_id: c.candidate_id || '',
+            subject: draft.subject,
+            body: draft.body,
+            status: currentTab,
+          }]
+        })
+      });
+
+      const data = await resp.json();
+      if (data.sent > 0) {
+        emailDrafts[key].sent = true;
+        showStatus(`✅ Email sent successfully to ${candidateName} (${email})!`, 'success');
+        openSentPopup(
+          'Email Sent! ✉️',
+          `Notification email successfully sent to ${candidateName} (${email}).`,
+          [{ name: candidateName, email: email, status: 'Delivered ✓' }]
+        );
+      } else {
+        const errMsg = data.results?.[0]?.error || 'Failed to deliver email';
+        showStatus(`❌ Delivery failed: ${errMsg}`, 'error');
+        alert(`Email delivery failed: ${errMsg}`);
+      }
+    } catch (err) {
+      showStatus(`❌ Failed to send: ${err.message}`, 'error');
+    }
+  }
+
+  async function sendAllEmails() {
+    saveDraft();
+    const allEmails = [];
+
+    // Gather all drafts for both tabs
+    ['selected', 'rejected'].forEach(tab => {
+      const list = tab === 'selected' ? selectedCandidates : rejectedCandidates;
+      list.forEach((c, i) => {
+        const email = (c.contact_info && c.contact_info.email) ? c.contact_info.email.trim() : '';
+        if (!email || !email.includes('@')) return;
+
+        const key = `${tab}-${i}`;
+        let draft = emailDrafts[key];
+        if (!draft) {
+          draft = tab === 'selected' ? generateSelectedEmail(c) : generateRejectedEmail(c);
+          emailDrafts[key] = { ...draft, sent: false };
+        }
+
+        allEmails.push({
+          to: email,
+          name: getCandidateName(c),
+          candidate_id: c.candidate_id || '',
+          subject: draft.subject,
+          body: draft.body,
+          status: tab,
+        });
+      });
+    });
+
+    if (allEmails.length === 0) {
+      showStatus('⚠ No candidates have valid email addresses. Please enter emails in the composer first.', 'error');
+      alert('None of the candidates currently have valid email addresses. Please enter their email addresses in the composer before sending.');
+      return;
+    }
+
+    const sendBtn = document.getElementById('sendAllBtn');
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = '⏳ Sending...';
+    showStatus(`📤 Sending ${allEmails.length} emails...`, 'sending');
+
+    try {
+      const resp = await fetch('/api/v1/send-candidate-emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emails: allEmails })
+      });
+
+      const data = await resp.json();
+
+      // Mark sent drafts
+      data.results?.forEach((r, i) => {
+        if (r.sent) {
+          for (const [key, draft] of Object.entries(emailDrafts)) {
+            if (draft.subject === allEmails[i]?.subject) {
+              draft.sent = true;
+            }
+          }
+        }
+      });
+
+      const popupItems = (data.results || []).map(r => ({
+        name: r.name || 'Candidate',
+        email: r.to,
+        status: r.sent ? 'Delivered ✓' : `Failed: ${r.error || 'Error'}`
+      }));
+
+      if (data.sent > 0) {
+        showStatus(`✅ ${data.sent} of ${data.total} emails sent successfully!`, 'success');
+        openSentPopup(
+          'All Mails Sent! 🎉',
+          `Done! Notification emails have been successfully sent to ${data.sent} candidate(s).`,
+          popupItems
+        );
+      } else {
+        const firstErr = data.results?.[0]?.error || 'Delivery failed';
+        showStatus(`❌ None of the ${data.total} emails could be sent: ${firstErr}`, 'error');
+        alert(`Failed to send emails: ${firstErr}`);
+      }
+    } catch (err) {
+      showStatus(`❌ Failed: ${err.message}`, 'error');
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = '🚀 Send All Emails';
+    }
+  }
+</script>
+
+</body>
+</html>
+
+</body>
+</html>

@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Resume Screening – Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="logo">
+    <span class="logo-icon">⚡</span>
+    <span class="logo-text">Resume<strong>AI</strong></span>
+  </div>
+  <nav class="nav">
+    <a href="/"            class="nav-item active">📋 Screening</a>
+    <a href="/records"     class="nav-item">📁 Records</a>
+    <a href="/export"      class="nav-item">📤 Export CSV</a>
+    <a href="/logout"      class="nav-item" style="color: #f87171; margin-top: 16px;">🚪 Logout</a>
+  </nav>
+  <div class="sidebar-footer">v3.0 · Explainable AI</div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────────────────── -->
+<main class="main">
+
+  <header class="page-header">
+    <div>
+      <h1>Candidate Screening</h1>
+      <p class="subtitle">Upload resumes and paste the job description to rank candidates with explainable AI scores.</p>
+    </div>
+  </header>
+
+  {% if error %}
+  <div class="alert alert-error">⚠ {{ error }}</div>
+  {% endif %}
+
+  <form action="/analyze" method="post" enctype="multipart/form-data" class="card form-card">
+
+    <div class="form-grid">
+
+      <!-- Left: file upload -->
+      <div class="form-col">
+        <label class="field-label">📎 Upload Resumes</label>
+        <div class="drop-zone">
+          <input type="file" name="files" id="fileInput" multiple accept=".pdf,.docx,.txt" required class="file-input"/>
+          <label for="fileInput" class="drop-label">
+            <span class="drop-icon">📂</span>
+            <span>Click or drag &amp; drop</span>
+            <small>PDF, DOCX, TXT · max 5 MB · up to 20 files</small>
+          </label>
+          <div id="fileList" class="file-list"></div>
+        </div>
+      </div>
+
+      <!-- Right: job description -->
+      <div class="form-col">
+        <label for="job" class="field-label">💼 Job Description</label>
+        <textarea
+          name="job"
+          id="job"
+          placeholder="Paste the full job description here…&#10;&#10;The more detail you provide, the better the AI matching."
+          required
+          minlength="20"
+          class="textarea"
+        ></textarea>
+      </div>
+
+    </div><!-- /form-grid -->
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        🔍 Analyze Candidates
+      </button>
+    </div>
+
+  </form>
+
+  <!-- Tips -->
+  <section class="tips-row">
+    <div class="tip-card">
+      <span class="tip-icon">🧠</span>
+      <strong>Semantic AI</strong>
+      <p>Sentence-transformer embeddings measure conceptual fit, not just keyword matches.</p>
+    </div>
+    <div class="tip-card">
+      <span class="tip-icon">📊</span>
+      <strong>ML + Explainability</strong>
+      <p>A trained classifier predicts hire probability, and SHAP explains exactly why.</p>
+    </div>
+    <div class="tip-card">
+      <span class="tip-icon">📥</span>
+      <strong>CSV / JSON Export</strong>
+      <p>Download full rankings with grades, scores, and shortlist status.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- ── Analysis Loading Overlay ────────────────────────────────────────── -->
+<div id="analysisOverlay" class="analysis-overlay">
+  <div class="analysis-overlay-bg"></div>
+  <div class="analysis-card">
+    <div class="analysis-header">
+      <div class="analysis-brain-icon">
+        <span class="brain-emoji">🧠</span>
+        <div class="brain-ring"></div>
+        <div class="brain-ring ring-2"></div>
+      </div>
+      <h2 class="analysis-title">Analyzing Candidates</h2>
+      <p class="analysis-subtitle">Our AI is processing your resumes against the job description</p>
+    </div>
+
+    <!-- Overall Progress -->
+    <div class="overall-progress">
+      <div class="overall-bar-bg">
+        <div class="overall-bar-fill" id="overallBar"></div>
+      </div>
+      <span class="overall-pct" id="overallPct">0%</span>
+    </div>
+
+    <!-- Step-by-step stages -->
+    <div class="analysis-steps">
+      <div class="analysis-step" id="step-0" data-step="0">
+        <div class="step-icon-wrap">
+          <span class="step-icon">📤</span>
+          <div class="step-check">✓</div>
+        </div>
+        <div class="step-info">
+          <div class="step-label">Uploading Files</div>
+          <div class="step-desc">Validating file types and transferring data</div>
+          <div class="step-bar-bg"><div class="step-bar-fill" id="stepBar-0"></div></div>
+        </div>
+        <div class="step-pct" id="stepPct-0">0%</div>
+      </div>
+
+      <div class="analysis-step" id="step-1" data-step="1">
+        <div class="step-icon-wrap">
+          <span class="step-icon">📄</span>
+          <div class="step-check">✓</div>
+        </div>
+        <div class="step-info">
+          <div class="step-label">Extracting Text</div>
+          <div class="step-desc">Parsing PDF, DOCX, and TXT content</div>
+          <div class="step-bar-bg"><div class="step-bar-fill" id="stepBar-1"></div></div>
+        </div>
+        <div class="step-pct" id="stepPct-1">0%</div>
+      </div>
+
+      <div class="analysis-step" id="step-2" data-step="2">
+        <div class="step-icon-wrap">
+          <span class="step-icon">🔗</span>
+          <div class="step-check">✓</div>
+        </div>
+        <div class="step-info">
+          <div class="step-label">Semantic Matching</div>
+          <div class="step-desc">Computing sentence embeddings &amp; similarity scores</div>
+          <div class="step-bar-bg"><div class="step-bar-fill" id="stepBar-2"></div></div>
+        </div>
+        <div class="step-pct" id="stepPct-2">0%</div>
+      </div>
+
+      <div class="analysis-step" id="step-3" data-step="3">
+        <div class="step-icon-wrap">
+          <span class="step-icon">🤖</span>
+          <div class="step-check">✓</div>
+        </div>
+        <div class="step-info">
+          <div class="step-label">ML Scoring &amp; SHAP</div>
+          <div class="step-desc">Running classifier and generating explanations</div>
+          <div class="step-bar-bg"><div class="step-bar-fill" id="stepBar-3"></div></div>
+        </div>
+        <div class="step-pct" id="stepPct-3">0%</div>
+      </div>
+
+      <div class="analysis-step" id="step-4" data-step="4">
+        <div class="step-icon-wrap">
+          <span class="step-icon">🏆</span>
+          <div class="step-check">✓</div>
+        </div>
+        <div class="step-info">
+          <div class="step-label">Ranking Candidates</div>
+          <div class="step-desc">Blending scores, grading, and finalizing results</div>
+          <div class="step-bar-bg"><div class="step-bar-fill" id="stepBar-4"></div></div>
+        </div>
+        <div class="step-pct" id="stepPct-4">0%</div>
+      </div>
+    </div>
+
+    <div id="analysisErrorBox" class="analysis-error-box" style="display: none;">
+      <div class="analysis-error-icon">⚠️</div>
+      <div class="analysis-error-msg" id="analysisErrorMsg">Something went wrong during screening.</div>
+      <button type="button" class="btn btn-outline" id="analysisDismissBtn" style="margin-top: 12px; font-size: 0.8rem; padding: 6px 16px;">Dismiss &amp; Try Again</button>
+    </div>
+
+    <div class="analysis-footer" id="analysisFooter">
+      <div class="pulse-dot"></div>
+      <span id="analysisFooterText">AI screening pipeline in progress · extracting &amp; matching candidate data</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* ── Analysis Overlay ─────────────────────────────────────── */
+  .analysis-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .analysis-overlay.visible {
+    display: flex;
+    animation: overlayIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes overlayIn {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+
+  .analysis-overlay-bg {
+    position: absolute;
+    inset: 0;
+    background: rgba(9, 13, 22, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .analysis-card {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    background: rgba(19, 27, 46, 0.95);
+    border: 1px solid rgba(99, 102, 241, 0.25);
+    border-radius: 20px;
+    padding: 36px 32px;
+    box-shadow:
+      0 32px 64px -16px rgba(0, 0, 0, 0.7),
+      0 0 0 1px rgba(255, 255, 255, 0.05),
+      0 0 120px -20px rgba(99, 102, 241, 0.2);
+    animation: cardSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+  }
+
+  @keyframes cardSlideUp {
+    0% { opacity: 0; transform: translateY(24px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Header */
+  .analysis-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .analysis-brain-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    margin-bottom: 16px;
+  }
+
+  .brain-emoji {
+    font-size: 2.2rem;
+    z-index: 2;
+    animation: brainPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes brainPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  .brain-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(99, 102, 241, 0.3);
+    animation: ringExpand 2s ease-in-out infinite;
+  }
+  .brain-ring.ring-2 {
+    animation-delay: 1s;
+  }
+
+  @keyframes ringExpand {
+    0% { transform: scale(0.8); opacity: 1; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+
+  .analysis-title {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+    transition: color 0.3s;
+  }
+
+  .analysis-subtitle {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    transition: color 0.3s;
+  }
+
+  /* Overall Progress */
+  .overall-progress {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .overall-bar-bg {
+    flex: 1;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .overall-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #6366f1, #8b5cf6, #38bdf8);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s linear infinite;
+    transition: width 0.15s ease-out;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  .overall-pct {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #a78bfa;
+    min-width: 45px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Steps */
+  .analysis-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .analysis-step {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    transition: all 0.3s ease;
+    opacity: 0.45;
+  }
+
+  .analysis-step.active {
+    opacity: 1;
+    background: rgba(99, 102, 241, 0.08);
+    border-color: rgba(99, 102, 241, 0.25);
+    box-shadow: 0 4px 16px -4px rgba(99, 102, 241, 0.2);
+  }
+
+  .analysis-step.done {
+    opacity: 0.9;
+    background: rgba(34, 197, 94, 0.04);
+    border-color: rgba(34, 197, 94, 0.15);
+  }
+
+  .step-icon-wrap {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+
+  .step-icon {
+    font-size: 1.2rem;
+    transition: transform 0.3s;
+  }
+
+  .analysis-step.active .step-icon {
+    animation: iconBounce 0.6s ease-in-out infinite alternate;
+  }
+
+  @keyframes iconBounce {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-3px); }
+  }
+
+  .step-check {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(34, 197, 94, 0.2);
+    border-radius: 10px;
+    color: #4ade80;
+    font-size: 1.05rem;
+    font-weight: 800;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .analysis-step.done .step-check {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .step-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .step-label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    margin-bottom: 2px;
+  }
+
+  .step-desc {
+    font-size: 0.74rem;
+    color: #64748b;
+    margin-bottom: 6px;
+  }
+
+  .step-bar-bg {
+    height: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .step-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #6366f1, #8b5cf6);
+    transition: width 0.1s ease-out;
+  }
+
+  .analysis-step.done .step-bar-fill {
+    background: linear-gradient(90deg, #22c55e, #4ade80);
+    width: 100% !important;
+  }
+
+  .step-pct {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #64748b;
+    min-width: 40px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .analysis-step.active .step-pct {
+    color: #a78bfa;
+  }
+
+  .analysis-step.done .step-pct {
+    color: #4ade80;
+  }
+
+  /* Error Box */
+  .analysis-error-box {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 12px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    text-align: center;
+    color: #fca5a5;
+    font-size: 0.88rem;
+    animation: cardSlideUp 0.3s ease-out;
+  }
+  .analysis-error-icon {
+    font-size: 1.6rem;
+    margin-bottom: 6px;
+  }
+  .analysis-error-msg {
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  /* Footer */
+  .analysis-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #6366f1;
+    animation: dotPulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes dotPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.75); }
+  }
+
+  @media (max-width: 600px) {
+    .analysis-card { padding: 24px 18px; }
+    .step-desc { display: none; }
+    .analysis-step { padding: 10px; gap: 10px; }
+  }
+</style>
+
+<script>
+  // Show selected filenames
+  document.getElementById('fileInput').addEventListener('change', function () {
+    const list = document.getElementById('fileList');
+    list.innerHTML = '';
+    Array.from(this.files).forEach(f => {
+      const el = document.createElement('div');
+      el.className = 'file-chip';
+      el.textContent = f.name;
+      list.appendChild(el);
+    });
+  });
+
+  // ── Step-by-Step Analysis Progress Controller ─────────────────────
+  const STEPS_CONFIG = [
+    { id: 0, label: 'Uploading Files',     duration: 2800 },
+    { id: 1, label: 'Extracting Text',      duration: 2200 },
+    { id: 2, label: 'Semantic Matching',    duration: 1600 },
+    { id: 3, label: 'ML Scoring & SHAP',    duration: 1200 },
+    { id: 4, label: 'Ranking Candidates',   duration: 900  },
+  ];
+
+  const overlay = document.getElementById('analysisOverlay');
+  const analyzeForm = document.querySelector('form[action="/analyze"]');
+  const errorBox = document.getElementById('analysisErrorBox');
+  const errorMsg = document.getElementById('analysisErrorMsg');
+  const dismissBtn = document.getElementById('analysisDismissBtn');
+  const footerText = document.getElementById('analysisFooterText');
+  const titleEl = document.querySelector('.analysis-title');
+  const subtitleEl = document.querySelector('.analysis-subtitle');
+
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', function () {
+      overlay.classList.remove('visible');
+    });
+  }
+
+  function resetOverlay() {
+    if (errorBox) errorBox.style.display = 'none';
+    if (titleEl) titleEl.textContent = 'Analyzing Candidates';
+    if (subtitleEl) subtitleEl.textContent = 'Our AI is processing your resumes against the job description';
+    if (footerText) footerText.textContent = 'AI screening pipeline in progress · extracting & matching candidate data';
+
+    const overallBar = document.getElementById('overallBar');
+    const overallPct = document.getElementById('overallPct');
+    if (overallBar) overallBar.style.width = '0%';
+    if (overallPct) overallPct.textContent = '0%';
+
+    for (let i = 0; i < 5; i++) {
+      const s = document.getElementById(`step-${i}`);
+      const b = document.getElementById(`stepBar-${i}`);
+      const p = document.getElementById(`stepPct-${i}`);
+      if (s) s.classList.remove('active', 'done');
+      if (b) {
+        b.style.width = '0%';
+        b.style.background = '';
+      }
+      if (p) p.textContent = '0%';
+    }
+  }
+
+  function animateStepProgress(stepIdx, fromPct, toPct, ms, onTick) {
+    return new Promise(resolve => {
+      const startTime = performance.now();
+      const barEl = document.getElementById(`stepBar-${stepIdx}`);
+      const pctEl = document.getElementById(`stepPct-${stepIdx}`);
+
+      function frame(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / ms, 1);
+        const eased = 1 - Math.pow(1 - progress, 2);
+        const currentPct = Math.round(fromPct + (toPct - fromPct) * eased);
+
+        if (barEl) barEl.style.width = currentPct + '%';
+        if (pctEl) pctEl.textContent = currentPct + '%';
+        if (onTick) onTick(currentPct);
+
+        if (progress < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          resolve();
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  if (analyzeForm) {
+    analyzeForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      const files = document.getElementById('fileInput').files;
+      if (!files || files.length === 0) {
+        alert('Please choose at least one resume file (.pdf, .docx, or .txt).');
+        return;
+      }
+
+      const jobVal = (document.getElementById('job').value || '').trim();
+      if (jobVal.length < 20) {
+        alert('Job description must be at least 20 characters long.');
+        return;
+      }
+
+      resetOverlay();
+      overlay.classList.add('visible');
+
+      // Start backend analysis request concurrently
+      const formData = new FormData(analyzeForm);
+      let fetchCompleted = false;
+      let fetchErrorOccurred = null;
+      let resultHtml = null;
+
+      const fetchPromise = fetch('/analyze', {
+        method: 'POST',
+        body: formData
+      })
+      .then(async response => {
+        if (!response.ok) {
+          let errText = 'Server error during resume screening.';
+          try {
+            const errJson = await response.json();
+            if (errJson && errJson.detail) errText = errJson.detail;
+          } catch (_) {
+            try {
+              const raw = await response.text();
+              if (raw && raw.length < 300) errText = raw;
+            } catch (_) {}
+          }
+          throw new Error(errText);
+        }
+        return response.text();
+      })
+      .then(html => {
+        resultHtml = html;
+        fetchCompleted = true;
+      })
+      .catch(err => {
+        fetchErrorOccurred = err.message || 'An unexpected error occurred during screening.';
+        fetchCompleted = true;
+      });
+
+      // Animate stages sequentially — all steps run to 100% normally
+      const overallBar = document.getElementById('overallBar');
+      const overallPct = document.getElementById('overallPct');
+      const totalSteps = STEPS_CONFIG.length;
+
+      let stopped = false;
+
+      for (let i = 0; i < totalSteps; i++) {
+        if (fetchErrorOccurred) {
+          stopped = true;
+          break;
+        }
+
+        const stepEl = document.getElementById(`step-${i}`);
+        const cfg = STEPS_CONFIG[i];
+        if (stepEl) stepEl.classList.add('active');
+
+        const baseOverallStart = (i / totalSteps) * 100;
+        const baseOverallSlice = 100 / totalSteps;
+
+        // All steps animate smoothly 0% -> 100%
+        await animateStepProgress(i, 0, 100, cfg.duration, (stepCurrent) => {
+          const currOverall = Math.round(baseOverallStart + (stepCurrent / 100) * baseOverallSlice);
+          if (overallBar) overallBar.style.width = Math.min(currOverall, 100) + '%';
+          if (overallPct) overallPct.textContent = Math.min(currOverall, 100) + '%';
+        });
+
+        // Mark current step as completed with checkmark
+        if (stepEl) {
+          stepEl.classList.remove('active');
+          stepEl.classList.add('done');
+          const p = document.getElementById(`stepPct-${i}`);
+          if (p) p.textContent = '100%';
+        }
+
+        // Natural pause before launching next step
+        await new Promise(r => setTimeout(r, 150));
+      }
+
+      // Check for errors from the animation loop
+      if (stopped || fetchErrorOccurred) {
+        if (errorBox) {
+          errorBox.style.display = 'block';
+          if (errorMsg) errorMsg.textContent = fetchErrorOccurred || 'Failed to complete screening.';
+        }
+        if (titleEl) titleEl.textContent = 'Screening Error';
+        if (subtitleEl) subtitleEl.textContent = 'Could not process the uploaded candidates.';
+        return;
+      }
+
+      // Ensure overall bar shows 100%
+      if (overallBar) overallBar.style.width = '100%';
+      if (overallPct) overallPct.textContent = '100%';
+
+      // If backend is still processing, show a "Finalizing..." state instead of freezing
+      if (!fetchCompleted) {
+        if (titleEl) titleEl.textContent = 'Finalizing Results...';
+        if (subtitleEl) subtitleEl.textContent = 'AI is generating detailed SHAP explanations';
+        if (footerText) footerText.textContent = 'Almost done · finalizing rankings and AI explanations...';
+        await fetchPromise;
+      }
+
+      if (fetchErrorOccurred) {
+        if (errorBox) {
+          errorBox.style.display = 'block';
+          if (errorMsg) errorMsg.textContent = fetchErrorOccurred;
+        }
+        return;
+      }
+
+      // Final celebratory step confirmation before displaying results
+      if (titleEl) titleEl.textContent = 'Screening Completed! 🎉';
+      if (subtitleEl) subtitleEl.textContent = 'All resumes evaluated at 100%. Displaying results...';
+      if (footerText) footerText.textContent = 'Redirecting to ranked leaderboard...';
+
+      // Brief delay so user sees full 100% progress
+      await new Promise(r => setTimeout(r, 450));
+
+      // Display results
+      document.open();
+      document.write(resultHtml);
+      document.close();
+      window.history.pushState({}, '', '/analyze');
+    });
+  }
+</script>
+
+</body>
+</html>

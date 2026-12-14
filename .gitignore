@@ -1,0 +1,37 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+.env
+.venv/
+venv/
+
+# Data & model artifacts (regenerate via pipeline)
+data/processed/*
+!data/processed/.gitkeep
+model/artifacts/*
+!model/artifacts/.gitkeep
+mlruns/
+logs/
+reports/*
+!reports/.gitkeep
+
+uploads/*
+!uploads/.gitkeep
+results.csv
+
+.pytest_cache/
+.coverage
+htmlcov/
+
+.DS_Store
+.idea/
+.vscode/
+
+# Local databases
+data/*.db
+*.db
+
+# Large raw datasets (see data/raw/README.md)
+data/raw/*.csv

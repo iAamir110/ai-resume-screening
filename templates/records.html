@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Screening Records – ResumeAI</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="logo">
+    <span class="logo-icon">⚡</span>
+    <span class="logo-text">Resume<strong>AI</strong></span>
+  </div>
+  <nav class="nav">
+    <a href="/"            class="nav-item">📋 Screening</a>
+    <a href="/records"     class="nav-item active">📁 Records</a>
+    <a href="/export"      class="nav-item">📤 Export CSV</a>
+    <a href="/logout"      class="nav-item" style="color: #f87171; margin-top: 16px;">🚪 Logout</a>
+  </nav>
+  <div class="sidebar-footer">v3.0 · Explainable AI</div>
+</aside>
+
+<!-- ── Main Content ─────────────────────────────────────────────────────── -->
+<main class="main">
+
+  <header class="page-header">
+    <div>
+      <h1>Screening Records</h1>
+      <p class="subtitle">Search and inspect all historical resume analyses conducted by your account.</p>
+    </div>
+    <div class="header-actions">
+      <a href="/" class="btn btn-primary">+ New Screening Analysis</a>
+    </div>
+  </header>
+
+  <!-- Search Filter Form -->
+  <form method="get" action="/records" class="search-bar-wrap">
+    <input 
+      type="text" 
+      name="q" 
+      id="recordSearchInput" 
+      class="search-input" 
+      placeholder="Search records by job title, description keyword, candidate or session ID..."
+      value="{{ query or '' }}"
+      autofocus
+    />
+    <button type="submit" class="btn btn-primary" style="padding: 10px 20px;">
+      🔍 Search Records
+    </button>
+    {% if query %}
+    <a href="/records" class="btn btn-outline" style="padding: 10px 16px;">Reset</a>
+    {% endif %}
+  </form>
+
+  {% if query %}
+  <div style="margin-bottom: 16px; font-size: 0.9rem; color: var(--muted);">
+    Showing results for query: <strong style="color: var(--text-heading);">"{{ query }}"</strong> ({{ sessions | length }} found)
+  </div>
+  {% endif %}
+
+  <div class="sessions-grid">
+    {% for session in sessions %}
+    <div class="session-card" onclick="window.location.href='/sessions/{{ session.id }}'">
+      <div class="session-header">
+        <div class="session-title">
+          <a href="/sessions/{{ session.id }}">
+            💼 {{ session.job.title if session.job and session.job.title else 'Candidate Screening Session' }}
+          </a>
+        </div>
+        <span class="badge-count">{{ session.results | length }} Candidate{{ 's' if session.results | length != 1 else '' }}</span>
+      </div>
+
+      <div class="session-desc">
+        {{ session.job.description[:240] if session.job else 'No description available' }}...
+      </div>
+
+      <div class="session-meta">
+        <div>
+          <span><strong>Session ID:</strong> <code>{{ session.id[:8] }}</code></span> · 
+          <span><strong>Date:</strong> {{ session.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+        </div>
+        <div>
+          <a href="/sessions/{{ session.id }}" class="btn btn-outline" style="padding: 5px 14px; font-size: 0.85rem;" onclick="event.stopPropagation()">View Analysis Results →</a>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card empty-state" style="padding: 48px; text-align: center;">
+      <div style="font-size: 2.5rem; margin-bottom: 12px;">📭</div>
+      <h3 style="margin-bottom: 6px;">No Screening Records Found</h3>
+      <p style="color: var(--muted); margin-bottom: 20px;">
+        {% if query %}
+        No past analyses match your search criteria. Try a different keyword or reset search.
+        {% else %}
+        You haven't run any resume analyses yet. Upload resumes on the screening page to generate records.
+        {% endif %}
+      </p>
+      {% if query %}
+      <a href="/records" class="btn btn-outline">Clear Search Filter</a>
+      {% else %}
+      <a href="/" class="btn btn-primary">Go to Screening Dashboard</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+</main>
+
+</body>
+</html>
